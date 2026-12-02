@@ -44,5 +44,6 @@ $RECYCLE.BIN/
 .env.*
 !.env.example
 
-# CodeGraph 本機索引
+# 本機程式碼索引:graphify 知識圖(見 AGENT.md 找程式碼一節);.codegraph/ 是已停用的 CodeGraph,保留忽略規則以免舊索引出現在 git status
+graphify-out/
 .codegraph/

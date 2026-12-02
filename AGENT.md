@@ -45,13 +45,14 @@ Claude 與 Gemini **都可以**做所有工作:規劃與技術文件、需求企
 
 ---
 
-## 找程式碼:CodeGraph 優先 — 必讀
+## 找程式碼:graphify 優先 — 必讀
 
 同 `../giga-api-gateway-bff/AGENT.md` §10.7(有出入時以該節為準)。
 
-- repo 根目錄有 `.codegraph/`(CodeGraph 索引)時,找檔案、符號、呼叫關係與修改的影響範圍**先用 CodeGraph**:Claude Code 用 MCP 工具 `codegraph_explore`;其他 AI 或人在 repo 根目錄執行 `codegraph explore "<符號名稱或問題>"`。
-- CodeGraph 找不到(剛新增尚未索引的檔案、設定檔與文件不在索引內),或要看目錄職責與「要改 X → 看哪裡」時,再看 `docs/PROJECT-MAP.md`。
-- 沒有 `.codegraph/` 時直接看專案地圖;是否建立索引由使用者決定。`.codegraph/` 是本機索引,不進版控(列在 `.gitignore`)。
+- repo 根目錄有 `graphify-out/graph.json`(graphify 知識圖)時,找檔案、符號、呼叫關係,以及文件與程式的對應,**先查圖**:Claude Code 用 `/graphify query "<問題>"`,或先看 `graphify-out/GRAPH_REPORT.md`;其他人可用瀏覽器開 `graphify-out/graph.html`。
+- 圖裡找不到(新增的檔案還沒重建、文件變更還沒 `--update`),或要看目錄職責與「要改 X → 看哪裡」時,再看 `docs/PROJECT-MAP.md`。
+- 沒有 `graphify-out/` 時直接看專案地圖;是否建圖由使用者決定(程式碼用語法解析不花 token,文件由 AI 閱讀會花 token)。`graphify-out/` 是本機產出,不進版控(列在 `.gitignore`)。
+- CodeGraph 已於 2026-12-02 停用;`.codegraph/` 是舊索引,可直接刪除。
 
 ---
 
