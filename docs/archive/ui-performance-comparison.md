@@ -27,7 +27,7 @@
 
 | 原生版 | WebView2 版（自動 → 完整特效） | WebView2 版（精簡） |
 | --- | --- | --- |
-| ![原生版總覽](images/native-overview.jpg) | ![WebView2 版總覽](images/webview-overview.jpg) | ![WebView2 版精簡模式](images/webview-lite.jpg) |
+| ![原生版總覽](../../RustAgent/docs/images/native-overview.jpg) | ![WebView2 版總覽](../../RustAgent/docs/images/webview-overview.jpg) | ![WebView2 版精簡模式](../../RustAgent/docs/images/webview-lite.jpg) |
 
 ## 量測方法
 

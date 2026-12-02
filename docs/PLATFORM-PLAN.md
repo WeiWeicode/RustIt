@@ -1,6 +1,6 @@
 # 端點平台框架計畫(第二階段):常駐服務、本機持久化、監測、指令、升級、派送、使用者端程式
 
-> 版本 v0.4(**2026-10-13 需求方定案**;根目錄文件、甘特圖 W6-13 ~ W6-24、Gateway 指南 v0.5 已同步)。前一份計畫 [INTEGRATION-PLAN.md](INTEGRATION-PLAN.md) 的基本階段(M0–M4)已完成,M5(離線暫存)擴充為本計畫 P2。
+> 版本 v0.4(**2026-10-13 需求方定案**;根目錄文件、甘特圖 W6-13 ~ W6-24、Gateway 指南 v0.5 已同步)。前一份計畫 [INTEGRATION-PLAN.md](archive/INTEGRATION-PLAN.md) 的基本階段(M0–M4)已完成,M5(離線暫存)擴充為本計畫 P2。
 > v0.2:端點分「監控服務」與「使用者端程式」兩層、軟體庫 NAS、建置與簽章選項。v0.3:§11 待決事項全部決定;使用者端程式由 Demo 改造、移除 egui 原生版;新增本機設定與持久化(§4.2,含離線紀錄),階段重新排序。v0.4:基礎建設補強 A1–A8(§4.10)、上線前清單 B1–B10(§8)、路線圖補充(§9)。
 > 上位規範:`../../giga-api-gateway-bff/docs/ENDPOINT-AGENT-GUIDE.md`(以下簡稱「指南」)§6–§8;本計畫與指南不一致之處列在 §10,**指南修訂前以指南為準**。
 > 時程以 NexusPlan 甘特圖為準,本文件只列階段與完成標準。
@@ -107,7 +107,7 @@ flowchart LR
 | `native` | — | **移除**(P1,單獨一個 commit) | — |
 | `installer/`(新,非 crate) | WiX 原始檔 + 建置腳本 | 監控 MSI(Agent + Watchdog 兩個服務);使用者端 MSI(兩層各自發版) | P1、P8 |
 
-`common` 是 Rust 端內部共用,**不和 ItAgentBack 共用程式碼**;兩端仍只靠 `docs/contracts/` 溝通。移除 `native` 時一併移除只為並排比較的 `scripts/bench.ps1`,`RustAgent/docs/ui-performance-comparison.md` 保留。
+`common` 是 Rust 端內部共用,**不和 ItAgentBack 共用程式碼**;兩端仍只靠 `docs/contracts/` 溝通。移除 `native` 時一併移除只為並排比較的 `scripts/bench.ps1`,`docs/archive/ui-performance-comparison.md` 保留。
 
 ### 3.2 端點電腦上的安裝結果
 
@@ -201,7 +201,7 @@ Demo(Tauri)改造為使用者端程式 `desktop`:使用者會用的頁面保留(
 - 健康指標只做摘要,**不做**程序清單、螢幕、鍵盤等(PRD §7 隱私)。
 - 軟硬體變更由 **Server 比對**(同一裝置前後兩份 payload 的 `software`、`memory_modules`、`physical_disks`、`gpus` 序號),Agent 不需要記住上一份,也不會因 Agent 重裝而漏判。
 - USB 插拔由 Agent 監聽裝置變更(`CM_Register_Notification`,ADR 0003 使用者模式),只記錄、不封鎖。
-- **告警規則**(初版固定,不做規則引擎):離線超過 N 天、磁碟剩餘 < 10%、硬體序號變更、Agent 24 小時內重啟 ≥ 3 次、憑證 30 天內到期、Watchdog 回報版本不符(**P6**:P5 尚無目標版本可比)。完整規則與門檻見 `P5-MONITOR-DESIGN.md` §4。先只在 GigaItApp「告警」頁顯示;之後經 BFF 通知逐人寄給 IT 值班人員。
+- **告警規則**(初版固定,不做規則引擎):離線超過 N 天、磁碟剩餘 < 10%、硬體序號變更、Agent 24 小時內重啟 ≥ 3 次、憑證 30 天內到期、Watchdog 回報版本不符(**P6**:P5 尚無目標版本可比)。完整規則與門檻見 `archive/P5-MONITOR-DESIGN.md` §4。先只在 GigaItApp「告警」頁顯示;之後經 BFF 通知逐人寄給 IT 值班人員。
 
 ### 4.4 指令通道 — P4
 
@@ -211,7 +211,7 @@ Demo(Tauri)改造為使用者端程式 `desktop`:使用者會用的頁面保留(
 - **派送器**(ItAgentBack service 層):寫入 SQL → 該裝置在線就從 WebSocket 推 `command` → 依 `command_update` 更新狀態;Agent 重連(收到 `hello`)時補送 `queued` 指令;每分鐘掃描逾期指令設為 `expired`。單一實例,多實例另議(指南 §8.4)。
 - **Agent 執行器**:以 `command_id` 去重(去重表在本機持久化,重開機後仍有效);同時間只執行一個會改變系統的指令(`software.*`、`system.reboot`、`agent.upgrade`),查詢類可並行;不認得的 `kind` 回 `UNSUPPORTED_COMMAND`;執行結果先寫本機再回報。
 - **第一批類型**:`inventory.collect`(basic)、`agent.restart`(basic)、`message.show`(basic;使用者端程式在執行就由它顯示,否則 `WTSSendMessage` 跳系統訊息框);之後 P6 `agent.upgrade`、P7 `software.install` / `software.uninstall` / `system.reboot`。
-- **每台上限與批次核可(P7 補充,2026-10-20)**:同一台尚未結束的同類型指令 `software.install`、`software.uninstall` 各 3 筆,`system.reboot` 1 筆(超過 `409 ITA_COMMAND_LIMIT`);`software.*` 同時執行總數另受 `SOFTWARE_MAX_CONCURRENT`(預設 20,跨批次與單台)限制;admin 批次超過 `BATCH_APPROVAL_THRESHOLD`(20)台需第二人核可(B1),`ita.command_batch.state`(0008)。細節見 `P7-SOFTWARE-DESIGN.md` §2.1、§6 與 `contracts/command-kinds.md`。
+- **每台上限與批次核可(P7 補充,2026-10-20)**:同一台尚未結束的同類型指令 `software.install`、`software.uninstall` 各 3 筆,`system.reboot` 1 筆(超過 `409 ITA_COMMAND_LIMIT`);`software.*` 同時執行總數另受 `SOFTWARE_MAX_CONCURRENT`(預設 20,跨批次與單台)限制;admin 批次超過 `BATCH_APPROVAL_THRESHOLD`(20)台需第二人核可(B1),`ita.command_batch.state`(0008)。細節見 `archive/P7-SOFTWARE-DESIGN.md` §2.1、§6 與 `contracts/command-kinds.md`。
 - **畫面**:電腦詳情的指令按鈕(依 itapp 按鈕權限 ∧ `/api/auth/me` 的 `endpoint.*` 顯示,指南 §8.6)、「指令紀錄」Tab;執行中每 2 秒輪詢 `GET /commands/{id}`。
 
 ### 4.5 升級 — P6
@@ -227,7 +227,7 @@ Demo(Tauri)改造為使用者端程式 `desktop`:使用者會用的頁面保留(
 | 驗證與還原 | SHA-256 + Authenticode 簽章者相符才安裝;新版 2 分鐘內 `get_status` 不正常就還原 `previous\` 並回報失敗;同一版本失敗 2 次不再自動重試 |
 | 遠端停用開關 | 環的目標版本可設回舊版(降版走同一流程);裝置可停用(既有 `status = disabled`) |
 | 首次安裝 | MSI(GPO);之後一律經 Watchdog 升級。MSI 只在大改版(例如服務名稱、目錄變更)時重派 |
-| 推進與並行(2026-10-20 定案) | `pilot` 同一版本未滿 24 小時就設 `it` / `all` 回 409(可 `force`,記稽核);同時升級台數上限 `RELEASE_MAX_CONCURRENT`(預設 20);簽章者必須同時符合主機下發與端點本機信任清單(B1 的一部分提前到 P6);細節見 `P6-UPGRADE-DESIGN.md` |
+| 推進與並行(2026-10-20 定案) | `pilot` 同一版本未滿 24 小時就設 `it` / `all` 回 409(可 `force`,記稽核);同時升級台數上限 `RELEASE_MAX_CONCURRENT`(預設 20);簽章者必須同時符合主機下發與端點本機信任清單(B1 的一部分提前到 P6);細節見 `archive/P6-UPGRADE-DESIGN.md` |
 
 ### 4.6 軟體派送 — P7
 
@@ -246,7 +246,7 @@ Demo(Tauri)改造為使用者端程式 `desktop`:使用者會用的頁面保留(
 | 參數快照與限制(2026-10-20 定案,P7-1) | IT 只送 `packageId`,主機建立指令時把目錄內容寫成**參數快照**(檔案雜湊、大小、類型、安裝參數、預期簽章者、偵測規則),**Agent 只信任快照**;安裝參數字元白名單、不經 shell、不可指到其他檔案、不可含機密字樣 |
 | `draft` 只能派 pilot | `draft` / `tested` 的套件只能派到 `pilot` 環的電腦(放進 / 移出 pilot 需全部公司角色,沿用 P6);目錄維護需 `endpoint.software.manage` 且全部公司角色;`published_by ≠ created_by` |
 | 安裝前複驗 | 主機下載前複驗 SHA-256(檔案被換掉 `503 ITA_PACKAGE_CHANGED`),下載只給有尚未結束的此套件 `software.install` 的裝置;端點仍須自己驗雜湊與簽章者(主機複驗只是第二道防線) |
-| 批次核可 | 超過 20 台的批次 `pending_approval`,建立人以外的 IT 核可後才送出(同人 `403`),24 小時無人核可取消;細節見 `P7-SOFTWARE-DESIGN.md` §6 |
+| 批次核可 | 超過 20 台的批次 `pending_approval`,建立人以外的 IT 核可後才送出(同人 `403`),24 小時無人核可取消;細節見 `archive/P7-SOFTWARE-DESIGN.md` §6 |
 
 **為何不用 giga-file-service**:附件服務的下載走使用者登入(BFF),Agent 沒有使用者身分;安裝檔也遠大於 30 MB。軟體庫由 ItAgentBack 唯讀提供。
 
@@ -288,7 +288,7 @@ Demo(Tauri)改造為使用者端程式 `desktop`:使用者會用的頁面保留(
 | 項目 | 設計 |
 | --- | --- |
 | 來源 | `crates/demo` 以 `git mv` 改名為 `crates/desktop`(單獨一個 commit),保留 §3.3 的使用者頁面,移除軟體派送與功能說明頁;模擬資料(`mock.js`)逐步換成真實資料 |
-| 技術 | Tauri 2 + WebView2 + 托盤圖示。**平時只有托盤**,開視窗時才建立 WebView2、關閉視窗就釋放;WebView2 開著時約 450 MB 是已知代價(`RustAgent/docs/ui-performance-comparison.md`) |
+| 技術 | Tauri 2 + WebView2 + 托盤圖示。**平時只有托盤**,開視窗時才建立 WebView2、關閉視窗就釋放;WebView2 開著時約 450 MB 是已知代價(`docs/archive/ui-performance-comparison.md`) |
 | 頁面 | 本機打包頁面:我的電腦各頁、遠端協助資訊;嵌入的網頁應用:公告、報修、入口網、BPM 查看、信箱、AI 等,**只允許 Gateway 網域**,外部連結交給預設瀏覽器 |
 | 原生功能 | 只有少數:托盤選單、Windows 通知、開機啟動、我的電腦、複製電腦資訊、截圖附加到報修;**遠端網頁不能呼叫任何原生指令**(Tauri capabilities 只開給本機打包的頁面) |
 | 登入 | WebView2 內登入 Gateway(與瀏覽器相同的 BFF 登入,AD / 本機帳號規則不變),登入狀態存在使用者自己的 `%LOCALAPPDATA%`;Windows 整合式登入(Kerberos)另案評估,需 Gateway 支援。我的電腦**不需登入**即可看 |
@@ -357,7 +357,7 @@ Demo(Tauri)改造為使用者端程式 `desktop`:使用者會用的頁面保留(
 | `agent-app.ts`(續) | WS `command` / `command_update`(P4)、`POST /agent/v1/watchdog/report`(P5)、`GET /agent/v1/releases/...`(P6)、`GET /agent/v1/packages/{id}`(P7);`hello_ack` 帶設定版本號(P2) | P4–P7 |
 | `services/sync-service.ts` | `/sync` 冪等比對(INTEGRATION-PLAN §4.2)、`offline_period` 等事件寫入 | P2 |
 | `services/command-dispatcher.ts` | 指令狀態機、在線推送、重連補送、逾期、批次限流 | P4 |
-| `services/change-detector.ts`、`alert-service.ts`、`health-service.ts` | 資產前後比對(純函式)、告警規則、健康與 Watchdog 回報(`P5-MONITOR-DESIGN.md` §3) | P5 |
+| `services/change-detector.ts`、`alert-service.ts`、`health-service.ts` | 資產前後比對(純函式)、告警規則、健康與 Watchdog 回報(`archive/P5-MONITOR-DESIGN.md` §3) | P5 |
 | `services/release-service.ts`、`software-service.ts` | 版本選擇、檔案雜湊、下載稽核 | P6、P7 |
 
 ### 5.2 資料表(手寫 migration,SQL Server 2012 語法)
@@ -367,7 +367,7 @@ Demo(Tauri)改造為使用者端程式 `desktop`:使用者會用的頁面保留(
 | `0002_sync_event.sql` | `ita.device_event` 加 `occurred_at`(端點發生時間)、`received_at`、索引與新 `event_type`(含 `offline_period`、`usb_*`、`local_overflow`、`merged`);`ita.device_setting`(主機下發設定與版本號);`ita.device` 加 `hw_fingerprint`、`clock_skew_ms`、`merged_into`、`retired_at`(A1、A2) | P2 |
 | `0003_command.sql` | `ita.command`、`ita.command_batch`(含第二人核可欄位,B1);診斷檔案索引(`logs.collect`,A4) | P4 |
 | `0006_monitor.sql` | `ita.device_health`(最近健康、Watchdog 最近回報、憑證到期、重啟次數;1:1)、`ita.device_alert`(告警);原訂 0004,0004 / 0005 已用於 P3 軟體清單與 E6 公司 | P5 |
-| `0007_release.sql` | `ita.agent_release`、`ita.release_ring`、`ita.device_upgrade`、`ita.device` 加 `ring`(`watchdog_version` 已在 0006 `device_health`;`desktop_version` 到 P8);原訂 0005,0005 / 0006 已用於 E6 與 P5(`P6-UPGRADE-DESIGN.md` §1) | P6 |
+| `0007_release.sql` | `ita.agent_release`、`ita.release_ring`、`ita.device_upgrade`、`ita.device` 加 `ring`(`watchdog_version` 已在 0006 `device_health`;`desktop_version` 到 P8);原訂 0005,0005 / 0006 已用於 E6 與 P5(`archive/P6-UPGRADE-DESIGN.md` §1) | P6 |
 | `0008_software.sql` | `ita.software_package`、`ita.command_batch` 加 `state`;原訂 0006,0005~0007 已被 E6、P5、P6 使用 | P7 |
 
 同步更新 `ItAgentBack/docs/DB_SCHEMA.md` 與 `../GigaNexusAIPlan/architecture/projects/`(若建立 RustIt 專案檔)。
@@ -391,7 +391,7 @@ Demo(Tauri)改造為使用者端程式 `desktop`:使用者會用的頁面保留(
 | --- | --- | --- |
 | `sync.schema.json` | 既有,實作;`hello` 加 `agent_time`、`hw_fingerprint`(A1、A2),`hello_ack` 加 `settings_version`、`min_agent_version`(B2);README 補 `429` + `Retry-After`(A3) | P2 |
 | `event.schema.json`(新) | `POST /agent/v1/events`:`events[]`(`type`、`occurred_at`、`data`);含 `offline_period`(開始、結束、主要原因、重試次數) | P2 |
-| `ws-envelope.schema.json` | 加 `command`、`command_update`、`prepare_shutdown`(P4;實作時另加 `command_update_ack`:Agent 的結果先寫本機、主機確認才刪,需求方 2026-10-15 同意,設計見 `P4-COMMAND-DESIGN.md`);`heartbeat.body.health`(選填,P5) | P4、P5 |
+| `ws-envelope.schema.json` | 加 `command`、`command_update`、`prepare_shutdown`(P4;實作時另加 `command_update_ack`:Agent 的結果先寫本機、主機確認才刪,需求方 2026-10-15 同意,設計見 `archive/P4-COMMAND-DESIGN.md`);`heartbeat.body.health`(選填,P5) | P4、P5 |
 | ~~`settings.schema.json`(新)~~ | 主機下發設定;**P2 實作時併入 `ws-envelope.schema.json` 的 `AgentSettings`**(只在 `hello_ack` 使用,先有回報間隔、USB 事件開關,其餘隨階段新增) | P2 |
 | `watchdog.schema.json`(新) | `POST /agent/v1/watchdog/report` 請求與回應(目標版本、下載路徑、SHA-256) | P5、P6 |
 | `pipe.schema.json`(新) | 本機管道 `get_status` / `status` / `prepare_shutdown`(指南 §7.2);P6 實作 `prepare_shutdown`,加 `replace_watchdog`(Agent 替換 Watchdog)與 `status.upgrade_requested` | P5、P6 |
@@ -419,7 +419,7 @@ Demo(Tauri)改造為使用者端程式 `desktop`:使用者會用的頁面保留(
 
 ## 8. 階段與完成標準
 
-> 進度(細節以甘特圖為準):P0–P4 已在測試區完成(P3 於 2026-10-19 完成合併驗證;P4 含 GigaItApp 指令畫面，見 `HANDOFF.md`);**P5 測試區完成(2026-10-20)**(設計 `P5-MONITOR-DESIGN.md`:P5-1 健康 / 變更事件 / 告警已上測試區;P5-2 Watchdog 已合併並於 2026-10-19 VM 驗收通過;P5-3 GigaItApp 畫面 2026-10-20 上測試區並驗證通過;P5-4 指南 v0.10 回寫);**P6 測試區完成(2026-10-21)**(設計 `P6-UPGRADE-DESIGN.md`:Agent 0.8.2 / Watchdog 0.3.2 經正式發版流程發佈;上線前待正式簽章憑證與 NAS);**P7 進行中**(設計 `P7-SOFTWARE-DESIGN.md`,§9 已全部確認;P7-1 後端實作完成、待資安稽核與 MR;Agent 版本改為 0.9.0)、P8 未開始。
+> 進度(細節以甘特圖為準):P0–P4 已在測試區完成(P3 於 2026-10-19 完成合併驗證;P4 含 GigaItApp 指令畫面，見 `HANDOFF.md`);**P5 測試區完成(2026-10-20)**(設計 `archive/P5-MONITOR-DESIGN.md`:P5-1 健康 / 變更事件 / 告警已上測試區;P5-2 Watchdog 已合併並於 2026-10-19 VM 驗收通過;P5-3 GigaItApp 畫面 2026-10-20 上測試區並驗證通過;P5-4 指南 v0.10 回寫);**P6 測試區完成(2026-10-21)**(設計 `archive/P6-UPGRADE-DESIGN.md`:Agent 0.8.2 / Watchdog 0.3.2 經正式發版流程發佈;上線前待正式簽章憑證與 NAS);**P7 進行中**(設計 `archive/P7-SOFTWARE-DESIGN.md`,§9 已全部確認;P7-1 後端實作完成、待資安稽核與 MR;Agent 版本改為 0.9.0)、P8 未開始。
 
 | 階段 | 內容 | 主要 repo | 完成標準 | 依賴 |
 | --- | --- | --- | --- | --- |
@@ -447,7 +447,7 @@ Demo(Tauri)改造為使用者端程式 `desktop`:使用者會用的頁面保留(
 | B6 | **大量異常偵測** | giga-observe 加入「端點在線率驟降(例如 10 分鐘內下降 20%)」「同一錯誤碼暴增(憑證被拒、503)」告警,通知**維運人員**;CRL / 憑證過期會造成全公司同時掉線,這是最可能的大規模事故 | 高 |
 | B7 | **壓測工具** | `RustIt/tools/agent-sim`(Node.js 或 Rust):模擬 500–1,000 台 Agent 的 WebSocket、心跳、補傳、事件、指令回應;驗證主機與 Gateway(指南 G3) | 中 |
 | B8 | **CI 安全掃描** | CI 加 `cargo audit`、`npm audit`(高風險即失敗)、產出 SBOM;發版檢查清單(版本號、變更說明、簽章、雜湊、`pilot` 環觀察) | 中 |
-| B9 | **公司間的資料範圍** | 依指南 E6:管理 API 依內部 Token 的 `cos` 過濾;另設「全部公司」角色給 IT 主管。✅ 後端 2026-10-16 上測試區(`E6-COMPANY-SCOPE-DESIGN.md`,`ENDPOINT_SCOPE_ALL_ROLES`),2026-10-19 以兩家公司的測試帳號驗證通過;尚待 GigaItApp 公司欄與指定按鈕(E6-2)、正式區裝置憑證 CN 必須是 FQDN | 中 |
+| B9 | **公司間的資料範圍** | 依指南 E6:管理 API 依內部 Token 的 `cos` 過濾;另設「全部公司」角色給 IT 主管。✅ 後端 2026-10-16 上測試區(`archive/E6-COMPANY-SCOPE-DESIGN.md`,`ENDPOINT_SCOPE_ALL_ROLES`),2026-10-19 以兩家公司的測試帳號驗證通過;尚待 GigaItApp 公司欄與指定按鈕(E6-2)、正式區裝置憑證 CN 必須是 FQDN | 中 |
 | B10 | **維運手冊與使用者文件** | `docs/RUNBOOK.md`:大量離線、憑證過期、版本回滾、手動解除安裝、NAS 無法掛載的處理步驟;IT 安裝指南(GPO 派送、非網域電腦);使用者 FAQ(托盤是什麼、蒐集哪些資料、如何回報電腦資訊) | 中 |
 
 ---

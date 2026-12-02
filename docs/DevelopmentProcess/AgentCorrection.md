@@ -14,17 +14,17 @@
 
 ## 2026-10-27 P7 驗收後修正:Windows Installer 忙碌判斷(L3)、延後回報(Agent 0.9.3)
 - 內容:需求方 2026-10-27 決定(設計 §8.1.5)。分支 `feature/p7-0.9.3`。(1)L3:`_MSIExecute` 擁有者改為 SYSTEM 或 Administrators(SYSTEM 權杖預設擁有者是 Administrators,0.9.2 只認 SYSTEM 所以永遠判為空閒);common 新增 `scm::msi_mutex`、`msiserver_running`,Agent `software::msi_busy`(純函式);逾時後再看 60 秒(原 10 分鐘)並如實回報「Windows Installer 仍在執行」與 `result.installer_busy`;執行 msiexec 前(MSI 安裝 / 移除)忙碌就等空閒(每 30 秒、最多 15 分鐘,超過 `INSTALL_BUSY`、不啟動)。Watchdog 用的 `installer_running` 不改(§8.2-16)。(2)A6 延後:每次檢查寫一行日誌(原因、下次檢查時間),`Env::deferred` → `command::report_deferred` 回報 `running` + `result.deferred`;解除時送不帶 deferred 的 running;`power::defer_reason` 改回 `Defer`(代碼 / 中文)。版本 0.9.3。
-- 檔案:`RustAgent/crates/common/src/scm.rs`、`RustAgent/crates/agent/src/software/mod.rs`、`power.rs`、`tests.rs`、`src/command.rs`、`Cargo.toml`;`docs/contracts/command-kinds.md`、`ws-envelope.schema.json`;`docs/P7-SOFTWARE-DESIGN.md` §8.1.5、§8.2-15~17。
+- 檔案:`RustAgent/crates/common/src/scm.rs`、`RustAgent/crates/agent/src/software/mod.rs`、`power.rs`、`tests.rs`、`src/command.rs`、`Cargo.toml`;`docs/contracts/command-kinds.md`、`ws-envelope.schema.json`;`docs/archive/P7-SOFTWARE-DESIGN.md` §8.1.5、§8.2-15~17。
 - 驗證:`cargo test -p rustit-agent` 133/133(新增 `msi_busy_rules`、`msi_waits_for_idle_before_running`,改寫 `timeout_waits_for_windows_installer`、`a6_defers_until_power_returns`)、`cargo test -p rustit-common` 通過、`cargo build -p rustit-watchdog` 通過(Watchdog 行為不變)。VM 重測 L3 / #9 / #11 待需求方。
 
 ## 2026-10-27 P7 VM 驗收:資安稽核新發現的決定(文件)
 - 內容:需求方 2026-10-27 決定(「4 項新發現照你的建議」),寫入設計 §8.1.4 與 §8.2 已知限制 / 上線前待辦:(1)修改已發佈套件的逾時不需第二人確認——接受(只影響等待時間,不影響安裝內容);(2)`REMOVE=` 逐一列出所有功能等於 `REMOVE=ALL`——已知限制 §8.2-11;(3)上架腳本查重用 endpoint-server 可寫入的 SQL 帳號且需主機 root 執行 docker——上線前待辦 §8.2-13(改唯讀 API 或只能 SELECT 的帳號);(4)NAS `RustIT\test` / `RustIT\prod` 寫入群組分開——上線前待辦 §8.2-14(NAS 管理員)。另確認「版本字串無法解析時當成已安裝」列為已知限制(§8.2-9)。程式不變。
-- 檔案:`docs/P7-SOFTWARE-DESIGN.md` §8.1.4、§8.2。
+- 檔案:`docs/archive/P7-SOFTWARE-DESIGN.md` §8.1.4、§8.2。
 - 驗證:文件修改,無程式變更。migration 0009 套用 `giganexus_It_Agent_test` 需求方已同意,但本工作階段的權限設定擋下寫入共用資料庫的指令,改由需求方在開發機執行 `npm run db:migrate`(讀原檢出的 `.env`);套用前唯讀檢查:0007 / 0008 已套用、尚無 `timeout_sec` 欄位與約束、既有套件 8 筆。
 
 ## 2026-10-27 P7 VM 驗收 B-3:上架腳本查版本表、test / prod 版本檔目錄分開
 - 內容:需求方 2026-10-27 決定(設計 §8.1.4 B-3)。`installer/publish-release.ps1`:(1)同一台 NAS 兩區路徑分開,test = `RustIT	esteleases`、prod = `RustIT\prodeleases`,依 `-Environment` 選預設,給的 `-NasReleasesDir` 不一致(含舊的 `RustITeleases`)就停止;掛載確認預設 `/srv/giganexus/nas-rustit/{環境}/releases`。(2)上架前經 ssh 在目標區 endpoint-server 容器內唯讀查 `ita.agent_release`(含已撤回),同版本號已登錄就停止;查不到也停止,除非 `-SkipRegistryCheck`;新參數 `-ServerContainer`(prod 必填)、`-DockerCmd`。RUNBOOK §1 步驟 3 更新、新增 §1.1 測試區切換步驟(複製、雜湊比對、改 `ita.env`、重新部署;**本分支未執行**,交主討論串)。需求方補充:軟體庫也拆成 `RustIT	est\software` / `RustIT\prod\software`,`ItAgentBack/deploy/docker-compose.yml` 預設值改為 `/srv/giganexus/nas-rustit/test/{releases,software}`(`ita.env` 有設定時以它為準;測試區 `ita.env` 目前明確設為舊路徑,合併本分支不會自動切換),`host2-set-nas-credentials.sh`、`test.env.example` 同步。
-- 檔案:`RustAgent/installer/publish-release.ps1`、`ItAgentBack/deploy/{docker-compose.yml,host2-set-nas-credentials.sh,test.env.example}`、`docs/RUNBOOK.md` §1、§1.1、`docs/P7-SOFTWARE-DESIGN.md` §4、§8.1.4。
+- 檔案:`RustAgent/installer/publish-release.ps1`、`ItAgentBack/deploy/{docker-compose.yml,host2-set-nas-credentials.sh,test.env.example}`、`docs/RUNBOOK.md` §1、§1.1、`docs/archive/P7-SOFTWARE-DESIGN.md` §4、§8.1.4。
 - 驗證:PowerShell 剖析無錯誤;路徑防呆以假目錄 `-DryRun` 實測(test→prod\、test→舊 releases、prod→test\ 都停止,結尾 `\` 可接受);版本表查詢以 AST 取出函式對測試區唯讀實測(watchdog 0.3.4 → revoked、agent 0.9.2 未登錄、容器名稱錯誤 → 停止)。未實際上架(測試區尚未切換到 `testeleases`)。
 
 ## 2026-10-27 P7 VM 驗收修正:版本比對升級、套件逾時、安裝後等待理會關機、禁止 REMOVE=ALL 與 /v 轉交(0.9.2)
@@ -34,7 +34,7 @@
   - 安裝後等待理會關機:`Env::pause`(`Shared::stop_signal`,收到服務停止 / 關機 / `agent.restart` 立即回傳),用在逾時後等 Windows Installer(`settle`,回 `Settle::Stopped`)與安裝 / 移除後的登錄檔輪詢;中斷回 `EXECUTION_FAILED` + `result.interrupted`。
   - L2:`args.rs` 拒絕 `REMOVE=ALL`(逗號清單、引號、大小寫);資安稽核 M1:Inno 以外拒絕 `v` 開頭的開關(`/vREMOVE=ALL` 等轉交 msiexec)。
   - 版本 0.9.1 → **0.9.2**;Watchdog 不改。
-- 檔案:`RustAgent/crates/agent/src/software/{mod,detect,args,tests}.rs`、`agent/src/lib.rs`、`agent/Cargo.toml`、`Cargo.lock`;`docs/contracts/{command-kinds.md,install-args.vectors.json,examples/ws-command-update-software-install.sample.json}`、`docs/P7-SOFTWARE-DESIGN.md` §1、§2.2、§5.2、§8.1.4、§8.2。
+- 檔案:`RustAgent/crates/agent/src/software/{mod,detect,args,tests}.rs`、`agent/src/lib.rs`、`agent/Cargo.toml`、`Cargo.lock`;`docs/contracts/{command-kinds.md,install-args.vectors.json,examples/ws-command-update-software-install.sample.json}`、`docs/archive/P7-SOFTWARE-DESIGN.md` §1、§2.2、§5.2、§8.1.4、§8.2。
 - 驗證:`cargo test -p rustit-agent` 131/131(新增 `version_compare`、`installed_state_rules`、`older_version_is_upgraded`、`upgrade_must_reach_package_version`、`stop_signal_ends_waits_after_install`;契約向量含新增的 `REMOVE=ALL`、`/v` 案例);`cargo fmt --check` 通過。code-reviewer、security-auditor 已跑並處理(設計 §8.1.4)。VM 驗收待 0.9.2 建置後重做。
 
 ## 2026-10-22 P7-3 Agent system.reboot / system.reboot.cancel / reboot_policy(0.9.0)
@@ -44,7 +44,7 @@
   - 需求方 2026-10-22 決定(都照建議):H1 本機上限(開機未滿 30 分鐘不接受、24 小時內最多 3 次含取消、有人登入時倒數至少 60 秒 → `REBOOT_LIMITED`);M1 倒數中 `software.*` / `agent.upgrade` / `agent.restart` 回 `REBOOT_PENDING`;M2 新增 `system.reboot.cancel`。
   - 修正:發送人工號只顯示英數字 1–16 字(`message.show` 一併套用);字元過濾加 Cf / Zl / Zp、`message` 不可只有空白;`reboot_policy = required` 只在安裝成功且非 1638 時標記 `reboot_required`(`software/mod.rs`);`build-agent-msi.ps1` 兩份簽章者清單有交集時警告。
   - 未處理:`SeShutdownPrivilege` 啟用後未還原(影響小);`reboot_policy` 觸發的重開機尚無自動排程(只標記)。
-- 檔案:`RustAgent/crates/agent/src/{reboot,command,lib}.rs`、`agent/src/software/{mod,tests}.rs`、`agent/Cargo.toml`、`common/src/config.rs`、`RustAgent/installer/build-agent-msi.ps1`;文件 `docs/contracts/command-kinds.md`、`docs/P7-SOFTWARE-DESIGN.md`、`docs/HANDOFF.md`、`docs/PROJECT-MAP.md`。
+- 檔案:`RustAgent/crates/agent/src/{reboot,command,lib}.rs`、`agent/src/software/{mod,tests}.rs`、`agent/Cargo.toml`、`common/src/config.rs`、`RustAgent/installer/build-agent-msi.ps1`;文件 `docs/contracts/command-kinds.md`、`docs/archive/P7-SOFTWARE-DESIGN.md`、`docs/HANDOFF.md`、`docs/PROJECT-MAP.md`。
 - 驗證:`cargo test -p rustit-agent -p rustit-common`:Agent 124/124(`1b383f7` 時);`rustit-common` 單獨執行會因 `log::set_boxed_logger` 編譯失敗(既有問題),與 Agent 一起編譯時設定測試 `software_signers_are_separate`、`trusted_signers_are_validated` 通過;`cargo build -p rustit-watchdog` 通過。(測試由主工作階段執行,文件回寫未重跑)。測試區 MSI `GigaNexusAgent-0.9.0-test.msi`(SHA-256 `589309dfaa6a846e0dd996ec0918e069cd199221119d52b81571ce6cf4e060ec`,內含 Agent 0.9.0、Watchdog 0.3.2,由 `1b383f7` 以 `build-agent-msi.ps1` 建置)。VM 驗收(設計 §8.3)尚未做。
 
 ## 2026-10-22 P7-2 Agent software 模組(0.9.0)
@@ -64,5 +64,5 @@
   - 需求方 2026-10-22 決定:**C2** draft 套件(主機簽章者清單為空)的簽章者也必須在本機 `[software] trusted_signers` 內,本機清單空白不接受任何套件;**H1** 移除程式在 Program Files / Windows / `ProgramData\Package Cache` 以外時,做 ACL 檢查且路徑不可含 `..`;**H2** 內建不可移除清單(GigaNexus / RustIt 本身、常見防毒 / EDR),符合回 `UNINSTALL_NOT_SUPPORTED`。
   - 未修:L2(`ACTION=` 與重開機類開關)、L3(MSI 逾時後安裝仍在 msiserver 進行);M3 已完成(`b9242d6`,見下一條)。
 - M3(`b9242d6`,P7-3 同分支):`agent.toml` 新增 `[software] trusted_signers`(格式同 `[upgrade]`,共用 `signer_list` 檢查),沒有設定 = 不接受任何派送的套件;軟體派送改用這份清單,升級與替換 Watchdog 仍用 `[upgrade]`;`RustAgent/installer/build-agent-msi.ps1` 新增 `-SoftwareSigners`。檔案:`common/src/config.rs`、`agent/src/{command,lib}.rs`、`installer/build-agent-msi.ps1`。
-- 檔案:`RustAgent/crates/agent/src/software/{mod,args,download,install,uninstall,detect,power,tests}.rs`、`agent/src/{command,lib}.rs`、`agent/Cargo.toml`(版本 0.9.0;`windows` 0.62 COM 介面、`windows-sys` 加 `Win32_System_Power`)、`RustAgent/Cargo.lock`、`collector/src/{lib,registry}.rs`、`common/src/{authenticode,scm}.rs`;文件 `docs/P7-SOFTWARE-DESIGN.md`、`docs/contracts/command-kinds.md`、`docs/HANDOFF.md`、`docs/PROJECT-MAP.md`、本檔。
+- 檔案:`RustAgent/crates/agent/src/software/{mod,args,download,install,uninstall,detect,power,tests}.rs`、`agent/src/{command,lib}.rs`、`agent/Cargo.toml`(版本 0.9.0;`windows` 0.62 COM 介面、`windows-sys` 加 `Win32_System_Power`)、`RustAgent/Cargo.lock`、`collector/src/{lib,registry}.rs`、`common/src/{authenticode,scm}.rs`;文件 `docs/archive/P7-SOFTWARE-DESIGN.md`、`docs/contracts/command-kinds.md`、`docs/HANDOFF.md`、`docs/PROJECT-MAP.md`、本檔。
 - 驗證:`cargo test -p rustit-agent` 116/116。`cargo test -p rustit-common` 單獨執行會因 `log::set_boxed_logger` 編譯失敗(既有問題,與本次修改無關);與 Agent 一起編譯(`cargo test -p rustit-agent`)正常。VM 驗收(設計 §8.3)尚未做。

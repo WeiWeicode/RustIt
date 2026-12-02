@@ -1,6 +1,6 @@
 # S1 簽章上架優化:設計(ADR 0005 第一階段)
 
-> 草案 2026-10-28,分支 `docs/s1-signing-design`(疊在 `docs/adr-0005-signing-pipeline` 上,MR !73 合併後改以 develop 為基底)。依據:[ADR 0005](decisions/0005-signing-and-publishing-pipeline.md) §分階段 S1、[ADR 0003](decisions/0003-code-signing-pki.md)、[RUNBOOK](RUNBOOK.md) §1、[P7-SOFTWARE-DESIGN](P7-SOFTWARE-DESIGN.md) §3、§4、§8.2-13、§8.2-14;甘特圖 W6-25。
+> 草案 2026-10-28,分支 `docs/s1-signing-design`(疊在 `docs/adr-0005-signing-pipeline` 上,MR !73 合併後改以 develop 為基底)。依據:[ADR 0005](../decisions/0005-signing-and-publishing-pipeline.md) §分階段 S1、[ADR 0003](../decisions/0003-code-signing-pki.md)、[RUNBOOK](../RUNBOOK.md) §1、[P7-SOFTWARE-DESIGN](P7-SOFTWARE-DESIGN.md) §3、§4、§8.2-13、§8.2-14;甘特圖 W6-25。
 > **狀態**:需求方 2026-10-28 確認 §9 全部照建議(A),並同意 Gateway、GigaItApp 跨 repo 修改。S1-2 `release` 模式完成;**S1-1 程式完成**(分支 `feature/s1-1-release-registry`、Gateway `feature/openapi-api-key-auth`),待 Gateway 合併部署、IT 建立 API Key 後實測(測試區 Gateway 主機暫定 `10.10.130.124`,見 `installer/gateway-api.ps1` `$GatewayHosts`,實測時確認);**S1-3 程式完成**(分支 `feature/s1-3-software-upload`:後端上傳 / 核可 / 送簽 / 結果確認、工作站 `software` 模式、Gateway `feature/endpoint-software-upload-direct` Nginx 直送),待 NAS 上傳帳號(S1-5)、migration 0011、測試區部署後實測;S1-4 GigaItApp 未開工。
 
 ## 0. 範圍
@@ -182,7 +182,7 @@ endpoint-server 每分鐘掃 `queued` 紀錄的 `{id}.result.json`(以同一檔�
 ## 8. 文件
 
 - RUNBOOK §1 改為工作站 `release` 模式;新增「套件上傳與送簽」章節;§4 廠商換憑證在 S2 後簡化。
-- `PROJECT-MAP.md`、`contracts/README.md`、Gateway `ENDPOINT-AGENT-GUIDE`(新路由與 API Key,需同意)、架構 JSON(新目錄與流程)。
+- `../PROJECT-MAP.md`、`../contracts/README.md`、Gateway `ENDPOINT-AGENT-GUIDE`(新路由與 API Key,需同意)、架構 JSON(新目錄與流程)。
 
 ## 9. 待確認
 
