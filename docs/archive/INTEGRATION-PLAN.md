@@ -1,16 +1,16 @@
 # 整合計畫:RustAgent → ItAgentBack(Node.js)→ GigaItApp 電腦清單
 
-> **狀態**:計畫 v0.4(2026-10-07)。**M0–M4 完成,基本階段的 1、3 已在測試區達成**(我的電腦經 `:9443` 回報、測試區 GigaItApp 電腦清單看得到);2 的「本機加密暫存與補傳」屬 M5,需求方決定延後。進度與每個 commit 見 `DevelopmentProcess/NewFeatures.md`。
+> **狀態**:計畫 v0.4(2026-10-07)。**M0–M4 完成,基本階段的 1、3 已在測試區達成**(我的電腦經 `:9443` 回報、測試區 GigaItApp 電腦清單看得到);2 的「本機加密暫存與補傳」屬 M5,需求方決定延後。進度與每個 commit 見 `../DevelopmentProcess/NewFeatures.md`。
 > **時程以 NexusPlan 甘特圖為準**:基本階段 M0–M5 已登記為 W6-7 ~ W6-12(2026-10-06 ~ 10-07,需求方要求兩天內完成基礎功能);W6 原有的高階工作(W6-1 ~ W6-M)維持原排程,**進階功能待員工入口網與 GigaItApp 功能完善後再做**。本文只列順序與完成條件,不列日期。
-> **後續**:第二階段(常駐服務、本機持久化、監測、指令、升級、軟體派送、使用者端程式)見 [PLATFORM-PLAN.md](PLATFORM-PLAN.md);M5 擴充為其 P2。本文件保留為基本階段的紀錄,§3(儲存分工)、§4(離線比對)仍有效。
-> **上位規範**:`../../giga-api-gateway-bff/docs/ENDPOINT-AGENT-GUIDE.md`(通道、權限、API 草案)、`BACKEND-GUIDE.md`(port、內部 Token、OpenAPI 註冊)、`DATABASE.md` §0(SQL Server 2012 限制)。
-> **相關決策**:[0004 Endpoint Server 改用 Node.js(`ItAgentBack`)](decisions/0004-node-endpoint-server.md)。
+> **後續**:第二階段(常駐服務、本機持久化、監測、指令、升級、軟體派送、使用者端程式)見 [PLATFORM-PLAN.md](../PLATFORM-PLAN.md);M5 擴充為其 P2。本文件保留為基本階段的紀錄,§3(儲存分工)、§4(離線比對)仍有效。
+> **上位規範**:`../../../giga-api-gateway-bff/docs/ENDPOINT-AGENT-GUIDE.md`(通道、權限、API 草案)、`BACKEND-GUIDE.md`(port、內部 Token、OpenAPI 註冊)、`DATABASE.md` §0(SQL Server 2012 限制)。
+> **相關決策**:[0004 Endpoint Server 改用 Node.js(`ItAgentBack`)](../decisions/0004-node-endpoint-server.md)。
 
 ---
 
 ## 1. 目標與範圍
 
-**終極目標**:做出對標 IP-guard、SmartIT 的端點管理產品主要功能(資產、控管、軟體派送、遠端協助、報修與公告、報表;見 `PRD.md`)。本計畫只做**基本階段**,並把後續功能需要的地基(契約版本、指令通道、資料表擴充點)先留好。
+**終極目標**:做出對標 IP-guard、SmartIT 的端點管理產品主要功能(資產、控管、軟體派送、遠端協助、報修與公告、報表;見 `../PRD.md`)。本計畫只做**基本階段**,並把後續功能需要的地基(契約版本、指令通道、資料表擴充點)先留好。
 
 **基本階段只有三件事**:
 
@@ -58,7 +58,7 @@ RustIt/
 
 - **搬移範圍**:Rust 專屬的檔案進 `RustAgent/`(`Cargo.toml`、`Cargo.lock`、`crates/`、`scripts/`、`dist/`、`ui-performance-comparison.md`、`images/`)。**PRD、PROJECT-MAP、decisions 留在 `RustIt/docs/`**:兩個子專案共用,且 Gateway 與其他專案已用 `../RustIt/docs/...` 路徑參照,搬走會斷連結。若你要連 `docs/` 一起搬進 `RustAgent/`,請告訴我,我會連同跨 repo 的連結一起列出。
 - 搬移用 `git mv` 保留歷史,**一次獨立 commit**(只搬檔案、不改內容),再補必要的路徑修正(`.gitignore`、`bench.ps1`、`README`)。
-- **外層需同步更新**(根目錄 repo,取得同意後):`../PROJECT-MAP.md`、`../AGENT.md` §3 導航表、`../GigaNexusAIPlan/architecture/workspace.json`(`RustIt` 拆出 `RustAgent` / `ItAgentBack`,`endpoint-server` 的說明與 `docs` 路徑)。Gateway 的 `AGENT.md` §10.2 與 `ENDPOINT-AGENT-GUIDE.md` 同步見 ADR 0004。
+- **外層需同步更新**(根目錄 repo,取得同意後):`../PROJECT-MAP.md`、`../../AGENT.md` §3 導航表、`../GigaNexusAIPlan/architecture/workspace.json`(`RustIt` 拆出 `RustAgent` / `ItAgentBack`,`endpoint-server` 的說明與 `docs` 路徑)。Gateway 的 `AGENT.md` §10.2 與 `ENDPOINT-AGENT-GUIDE.md` 同步見 ADR 0004。
 
 ---
 
@@ -180,7 +180,7 @@ flowchart LR
 ### M0 目錄重整與資料契約(本 repo)
 
 - [x] 建立 `RustAgent/`、`ItAgentBack/`,以 `git mv` 搬移 Rust 檔案(§2),**單獨一個 commit**;修正 `.gitignore`、`scripts/bench.ps1`、README 路徑;`cargo build` / `cargo test -p rustit-collector` 搬移後仍通過。
-- [x] 更新 `AGENT.md`、`docs/PROJECT-MAP.md`、`README.md` 路徑;外層根目錄 `PROJECT-MAP.md` 中指向 `RustIt/docs/ui-performance-comparison.md` 的連結改為 `RustIt/RustAgent/docs/ui-performance-comparison.md`(其餘 Gateway / 根目錄 / `workspace.json` 已於 2026-10-06 同步)。
+- [x] 更新 `AGENT.md`、`docs/PROJECT-MAP.md`、`README.md` 路徑;外層根目錄 `../PROJECT-MAP.md` 中指向 `RustIt/docs/ui-performance-comparison.md` 的連結改為 `RustIt/RustAgent/docs/ui-performance-comparison.md`(其餘 Gateway / 根目錄 / `workspace.json` 已於 2026-10-06 同步)。
 - [x] `docs/contracts/`:`inventory.schema.json`、`sync.schema.json`、`ws-envelope.schema.json`、去識別化 `examples/inventory.sample.json`(以 `dump` 產生後把使用者、序號、MAC、IP 換成假值)。
 
 ### M1 ItAgentBack 骨架與資料層
@@ -238,7 +238,7 @@ flowchart LR
 
 ## 7. 往終極目標的路線圖(基本階段之後)
 
-對標 IP-guard、SmartIT 的主要功能,依 `PRD.md` 階段排序;**基本階段已預留**:契約版本(`/agent/v1`)、WebSocket 指令通道(信封 `command`)、SQL 資料表擴充點(`device_*`)、Mongo 歷史。
+對標 IP-guard、SmartIT 的主要功能,依 `../PRD.md` 階段排序;**基本階段已預留**:契約版本(`/agent/v1`)、WebSocket 指令通道(信封 `command`)、SQL 資料表擴充點(`device_*`)、Mongo 歷史。
 
 | 階段 | 功能 | 需要的新東西 |
 | --- | --- | --- |
@@ -271,8 +271,8 @@ flowchart LR
 
 | 對象 | 變更 | 階段 |
 | --- | --- | --- |
-| 根目錄 repo(`GigaNexusAI`) | `PROJECT-MAP.md`、`AGENT.md` §3、`workspace.json`、甘特圖 W6-7 ~ W6-12:**✅ 2026-10-06 已完成**(目錄實際搬移後只需改一條連結,見 M0) | — |
-| `giga-api-gateway-bff` | 文件(`ENDPOINT-AGENT-GUIDE.md` v0.4、`AGENT.md` §10、`PROJECT-MAP.md`、`ARCHITECTURE.md`、`PRD.md` 圖例):**✅ 2026-10-06 已完成**。待做:`nginx/conf.d/agent.conf`、E2E、mock-upstream、`deploy/` | M4 |
+| 根目錄 repo(`GigaNexusAI`) | `../PROJECT-MAP.md`、`AGENT.md` §3、`workspace.json`、甘特圖 W6-7 ~ W6-12:**✅ 2026-10-06 已完成**(目錄實際搬移後只需改一條連結,見 M0) | — |
+| `giga-api-gateway-bff` | 文件(`ENDPOINT-AGENT-GUIDE.md` v0.4、`AGENT.md` §10、`../PROJECT-MAP.md`、`ARCHITECTURE.md`、`../PRD.md` 圖例):**✅ 2026-10-06 已完成**。待做:`nginx/conf.d/agent.conf`、E2E、mock-upstream、`deploy/` | M4 |
 | `GigaItApp` | `types.ts`、`Devices.vue`、`vite.config.ts`(僅開發 proxy)、`deploy/gateway-rbac.yaml`(端點節點加 `includes`)、`docs/`;註:`backend/src/rbac/catalog.ts` 舊本機權限表用了與 Gateway 同名的 `endpoint.device.read`,易混淆,過渡期後清理(不在本階段) | M3、M4 |
 | SQL Server 10.10.130.220 | **你**建立 `giganexus_It_Agent*` 與帳號 | M1 |
 | 主機 2 | `test.env`、機密、ItAgentBack / Mongo / Redis 容器 | M4 |

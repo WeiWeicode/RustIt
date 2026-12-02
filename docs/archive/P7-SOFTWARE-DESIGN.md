@@ -1,6 +1,6 @@
 # P7 軟體派送設計
 
-> 草案 2026-10-20,分支 `docs/p7-software-design`(從 develop `948adf1` 開,P6-2 已合併)。依據:PLATFORM-PLAN §4.4、§4.6、§4.10 A6、§5、§8 P7 列、§8 B1;[ADR 0002](decisions/0002-software-deployment.md)(採方案 B)、[ADR 0003](decisions/0003-code-signing-pki.md);`P4-COMMAND-DESIGN.md`(指令通道、批次);`P6-UPGRADE-DESIGN.md`(`authenticode`、本機信任清單、版本檔目錄、下載 API 模式);`contracts/command-kinds.md`。
+> 草案 2026-10-20,分支 `docs/p7-software-design`(從 develop `948adf1` 開,P6-2 已合併)。依據:PLATFORM-PLAN §4.4、§4.6、§4.10 A6、§5、§8 P7 列、§8 B1;[ADR 0002](../decisions/0002-software-deployment.md)(採方案 B)、[ADR 0003](../decisions/0003-code-signing-pki.md);`P4-COMMAND-DESIGN.md`(指令通道、批次);`P6-UPGRADE-DESIGN.md`(`authenticode`、本機信任清單、版本檔目錄、下載 API 模式);`../contracts/command-kinds.md`。
 > **狀態**:2026-10-20 需求方確認 §9 全部:第 2 項依建議(未簽章套件由公司憑證加簽),第 11 項先用需求方自己的本機電腦(開發機)加 VM `RUSTIT-P34`,另一台 IT 同意的電腦之後再補;其餘照建議。可開工 P7-1。
 > **進度(2026-10-21,P7-1 後端完成、待 MR)**:P6 已於 2026-10-21 完成,P7 接續。分支 `feature/p7-1-software-catalog`(worktree `../RustIt-p7-1`)已推到 gitlab / origin,**MR 尚未開**。P7-1 後端實作完成:migration 0008(**只套用整合測試庫 `_poc_test`**)、軟體目錄與兩人覆核、`software.*` / `system.reboot` 指令與參數快照、套件下載、批次第二人核可與累計核可、全域並行上限、三個告警規則;需求方 2026-10-21 決定 D1~D6 全部照建議、資安稽核(重跑)已修大部分項目(§8.1.1)。測試:`npm test` 210/210、`test:int` 13/13、typecheck 通過(報告 `test-reports/2026-10-21-p7-1-backend.md`)。下一步:主工作階段處理 code-reviewer 結果後開 MR(HANDOFF §2 1-6)。
 > **進度(2026-10-22,P7-2 Agent 程式完成、VM 驗收待做)**:P7-1 已合併(MR !50)並上測試區(migration 0008 已套 `giganexus_It_Agent_test`、Gateway OpenAPI v56 已發佈、主機 2 `ita-software` 已唯讀掛載)。P7-2 Agent `software` 模組(0.9.0)完成於分支 `feature/p7-2-agent-software`(最新 `f3af32d`,**MR 尚未開**):`software.install` / `software.uninstall`、A6 電池 / 計量網路延後;已通過 code-reviewer 與 security-auditor 並修正;`cargo test -p rustit-agent` 116/116。需求方 2026-10-22 決定 C2(draft 套件也須在本機 `trusted_signers` 內)、H1、H2、M3(見 §8.1.2);**M3 已完成**(`b9242d6`,`agent.toml` `[software] trusted_signers`)。**P7-3 Agent 端完成**(`system.reboot`、`system.reboot.cancel`、`reboot_policy required`;`8c8a63f`、`b9032d8`、`1b383f7`,見 §8.1.3)。下一步:MSI 0.9.0 發版(建置帶 `-SoftwareSigners`)、開 P7-2 / P7-3 MR、VM 驗收(VM `agent.toml` 的 `[software] trusted_signers` 要加 7-Zip 測試簽章者與 Notepad++ 簽章者指紋)。
@@ -16,7 +16,7 @@
 | **P7-3 `system.reboot` 與批次核可** | `system.reboot`(先提示使用者、可延後、強制期限);批次第二人核可(B1:> 20 台);`3010` 之後的 `reboot_required` 顯示與一鍵重開機 | Agent 0.9.0 | VM 驗收 |
 | **P7-4 NAS 唯讀掛載** | `endpoint-server` 以 CIFS 唯讀掛載 `RustIT\`(`releases\` 與 `software\` 共用);正式區 `main` 部署前必須完成 | — | NAS 帳密機密腳本由需求方執行(AI 不經手);`docker-compose.yml`、主機 2 修改 |
 | **P7-5 GigaItApp「軟體派送」頁** | 軟體目錄 / 派送工作兩個 Tab;電腦詳情「派送軟體」「重新開機」按鈕;`gateway-rbac.yaml` | — | **GigaItApp、`gateway-rbac.yaml`:動手前另外確認**(OpenAPI 註冊、IT 發佈後才綁 `includes`) |
-| P7-6 收尾 | 指南回寫(§8.3 指令類型、§5 套件下載)、`command-kinds.md`、根目錄 `workspace.json` / `PROJECT-MAP.md`、甘特圖 W6-20、測試報告、RUNBOOK「軟體派送失敗處理」 | — | Gateway / 根目錄 repo 修改前確認 |
+| P7-6 收尾 | 指南回寫(§8.3 指令類型、§5 套件下載)、`command-kinds.md`、根目錄 `workspace.json` / `../PROJECT-MAP.md`、甘特圖 W6-20、測試報告、RUNBOOK「軟體派送失敗處理」 | — | Gateway / 根目錄 repo 修改前確認 |
 
 P7-1 先做(後端可單獨用 API 與 curl 驗證);P7-2 依賴 P7-1 的下載與指令參數;P7-3 依賴 P7-2 的 Agent 指令執行;P7-4 與 P7-1~3 互不依賴(測試區先用本機目錄,§4);P7-5 在 P7-1 API 上線後可開始。
 
@@ -101,7 +101,7 @@ IT 只送 `{ packageId }`;Server 建立指令時查目錄(必須 `published`,測
 - **禁止讀寫外部檔案或改變安裝方式**:屬性 `TRANSFORMS*`、`PATCH*`、`MSIPATCHREMOVE`、`SOURCELIST` / `INSTALLSOURCE` / `ADDSOURCE`、`REINSTALL*`、`REBOOT`、`ARPSYSTEMCOMPONENT`、`*FILE`、`CONFIG*`、`PIDKEY` 等;開關 `/l*`、`/log`、`/loadinf`、`/saveinf`、`/f1`、`/v`、`/i`、`/p`、`/y`、`/update`、`/layout`、`/uninstall`、`-burn.*`、Inno `/SILENT` `/PASSWORD`、NSIS `/NCRC` 等。完整清單與邊界案例以測試向量為準。
 - **路徑值**:禁止 UNC(`//`)、`..`、根目錄與相對路徑、替代資料流(`:`);磁碟機路徑只允許 `C:/Program Files/`、`C:/Program Files (x86)/` 底下;`{ }` 只能用於 GUID(MSI 產品代碼);NSIS 的 `/D=` 必須放最後、不加引號。
 - 不允許把參數指到其他檔案(出現 `.msi` / `.exe` / `.mst` / `.inf` / `.iss` / `.ini` / `.xml` / `.txt` / `.log` / `.reg` / `.cfg` / `.json` 等副檔名一律拒絕)。
-- **測試向量**:[`contracts/install-args.vectors.json`](contracts/install-args.vectors.json)(`valid` / `invalid` 兩組,含 `installer_type`)。ItAgentBack `argsErrors(field, value, installerType)` 與 Agent(P7-2)吃同一份,Agent 端實作必須通過全部向量。
+- **測試向量**:[`contracts/install-args.vectors.json`](../contracts/install-args.vectors.json)(`valid` / `invalid` 兩組,含 `installer_type`)。ItAgentBack `argsErrors(field, value, installerType)` 與 Agent(P7-2)吃同一份,Agent 端實作必須通過全部向量。
 - 這兩個欄位與簽章者一起,屬於「第二人覆核」要看的內容(§3.2);修改後覆核人規則見 §8.1.1 D2-2。
 
 ### 2.4 `result` 與錯誤代碼
@@ -447,7 +447,7 @@ VM 驗收(§8.3)#1、#2 通過時發現的問題(報告 `test-reports/2026-10-22
 
 ### 8.1.5 驗收後修正(2026-10-27,Agent 0.9.3)
 
-依驗收報告 `docs/test-reports/2026-10-27-p7-vm-acceptance.md` §4-7、§5、§6,需求方 2026-10-27 決定。Watchdog 不改(0.3.5)。
+依驗收報告 `docs/archive/test-reports/2026-10-27-p7-vm-acceptance.md` §4-7、§5、§6,需求方 2026-10-27 決定。Watchdog 不改(0.3.5)。
 
 | 項目 | 修改 |
 | --- | --- |

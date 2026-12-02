@@ -12,7 +12,7 @@
 | **P5-1 健康、變更事件、告警(後端為主)** | migration `0006_monitor.sql`;契約:`heartbeat.body.health`、`hello.cert_not_after`、`AgentSettings.health_enabled`、新事件類型;Server:健康寫入、**資產前後比對**產生軟硬體變更事件、告警規則與 `/v1/alerts`、健康走勢 API;Agent:心跳附健康摘要、`agent_started` 帶上次結束原因、hello 帶憑證到期日 | Agent **0.5.0** | migration 套用 `giganexus_It_Agent_test`;合併 develop |
 | **P5-2 Watchdog 與互相看守(A5)** | 新 crate `watchdog`(`GigaNexusWatchdog` 服務);Agent 本機管道伺服端 `get_status`;`POST /agent/v1/watchdog/report`;Agent 看守 Watchdog;服務 ACL;**監控 MSI 加第二個服務**;Watchdog 相關告警規則 | Agent **0.6.0**、Watchdog **0.1.0** | MSI 加服務;VM 安裝測試 |
 | **P5-3 GigaItApp 畫面** | 清單健康欄與告警數、詳情「健康與 Agent」Tab、事件 Tab 新類型標籤、「告警」Tab;`gateway-rbac.yaml` | — | **GigaItApp、`gateway-rbac.yaml`:動手前另外確認**(OpenAPI 註冊後才綁 `includes`) |
-| P5-4 收尾 | 指南回寫(§6.3、§7.2、§7.3、§8.3)、根目錄 `workspace.json`(watchdog `planned` → `active`)、`PROJECT-MAP.md`、甘特圖 W6-18、測試報告 | — | Gateway / 根目錄 repo 修改前確認 |
+| P5-4 收尾 | 指南回寫(§6.3、§7.2、§7.3、§8.3)、根目錄 `workspace.json`(watchdog `planned` → `active`)、`../PROJECT-MAP.md`、甘特圖 W6-18、測試報告 | — | Gateway / 根目錄 repo 修改前確認 |
 
 P5-1 與 P5-2 互不依賴程式碼(只共用 migration 0006,一次建好),P5-1 先做:不用改 MSI 就能在測試區驗證「移除軟體 → 變更事件」「磁碟告警」。P5-3 可在 P5-1 的 API 上線後就開始,Watchdog 欄位等 P5-2。
 

@@ -49,7 +49,7 @@
 
 主機產生(`event_uid` 為 NULL,`occurred_at` = 寫入時間):`registered`(首次連線)、`fingerprint_changed`(憑證續約或被複製)、`duplicate_connection`(同一裝置第二條 WebSocket)、`clock_skew`(時鐘偏差由正常變成超過 ±5 分鐘)、`suspected_duplicate`(硬體指紋與另一台相同)、`disabled` / `enabled` / `retired`(P3 管理 API `PUT /v1/devices/{id}/status`,detail 帶操作人工號與原因)、`merged`(P3 合併,記在保留的舊裝置,detail 帶操作人、來源 deviceId、舊 DN 與原因)、`company_changed`(0005 / E6:所屬公司變更,detail 帶舊值、新值、來源、操作人;自動判定只在公司有變時寫)、`release_download`(P6:開始下載版本檔)、`package_download`(P7:開始下載軟體套件,從第 0 位元組起的請求,同一台同一套件每小時一筆)。管理 API 回傳事件時,detail 提到資料範圍外的裝置(`suspected_duplicate`、`merged`)改為不含識別資訊的說明。
 
-主機比對資產產生(P5,`event_uid` 為 NULL,`occurred_at` = 新資產的 `collected_at`,內容在 `data`;與資產同一交易寫入,`docs/P5-MONITOR-DESIGN.md` §3.2):`software_installed` / `software_removed` / `software_updated`(`name`、`version` 或 `from` / `to`、`publisher`)、`software_changed_bulk`(一份資產超過 50 項)、`hardware_changed`(`component`、`before`、`after`)。
+主機比對資產產生(P5,`event_uid` 為 NULL,`occurred_at` = 新資產的 `collected_at`,內容在 `data`;與資產同一交易寫入,`docs/archive/P5-MONITOR-DESIGN.md` §3.2):`software_installed` / `software_removed` / `software_updated`(`name`、`version` 或 `from` / `to`、`publisher`)、`software_changed_bulk`(一份資產超過 50 項)、`hardware_changed`(`component`、`before`、`after`)。
 
 Agent 回報(0002,`POST /agent/v1/events`;`event.schema.json`):`offline_period`、`usb_inserted` / `usb_removed`、`agent_started`(P5 起 data 帶 `previous_exit`、`boot_time`)、`local_overflow` 等。`occurred_at` 為**端點上的發生時間**,`received_at` 為主機收到時間,`event_uid` 為 Agent 產生的 event_id,`(device_ref, event_uid)` 篩選唯一索引去重(重送不重複),`data` 為事件內容 JSON(上限 4,000 字元,過長只記長度)。不認得的 type 照常保存。
 
@@ -87,7 +87,7 @@ Agent 回報(0002,`POST /agent/v1/events`;`event.schema.json`):`offline_period`�
 - **部署順序:先套用 0006,再部署新版 endpoint-server**(新版心跳、hello、清單與告警掃描都會讀寫這兩張表)。
 - P6 加兩條規則(`ReleaseService.sweep` 與 Watchdog 上報時評估,不在 `AlertService` 的自動類清單內):`upgrade_failed`(同一目標版本失敗 2 次或 `ROLLBACK_FAILED`;升級成功或目標改變時自動關閉)、`version_mismatch`(目標生效超過 24 小時、1 小時內有回報仍未到目標;已有 `upgrade_failed` 時不開)。
 
-### `ita.agent_release` / `ita.release_ring` / `ita.device_upgrade`、`ita.device.ring` — 升級(0007,P6;`docs/P6-UPGRADE-DESIGN.md` §1)
+### `ita.agent_release` / `ita.release_ring` / `ita.device_upgrade`、`ita.device.ring` — 升級(0007,P6;`docs/archive/P6-UPGRADE-DESIGN.md` §1)
 
 - `ita.agent_release`:`release_id`(對外)、`component`(`agent` / `watchdog` / `desktop`)、`version`(`UNIQUE (component, version)`)、`file_name`(版本檔目錄 `{component}/{version}/` 下的檔名)、`sha256` / `size_bytes`(**登錄時由主機讀檔計算**)、`signer_thumbprints`(預期簽章者 SHA-1 指紋,逗號分隔)、`status`(`draft` → `published` → `revoked`)、`notes`、登錄 / 發佈 / 撤回的工號與時間、`request_id`。撤回時同一交易把以此版本為目標的環改為 NULL、清除指定此版本的強制升級。
 - `ita.release_ring`:PK `(ring, component)`,migration 建好 `pilot` / `it` / `all` × `agent` / `watchdog` 六列(目標 NULL)。`target_version` NULL = 不升級;`target_set_at` 只在版本改變時更新(推進限制「pilot 觀察滿 24 小時」與 `version_mismatch` 的起算點)。
@@ -95,7 +95,7 @@ Agent 回報(0002,`POST /agent/v1/events`;`event.schema.json`):`offline_period`�
 - `ita.device_upgrade`:PK `(device_ref, component)`;`target_version`、`from_version`、`state`(`pending` / `downloading` / `verifying` / `installing` / `succeeded` / `failed` / `rolled_back`)、`attempts`(同一目標的失敗次數,換目標歸零;達 2 不再自動下發)、`error_code` / `error_message`、`forced_version` / `forced_by_emp` / `forced_at`(`agent.upgrade` 指定版本,優先於所屬環;到達後清除)、`started_at`、`updated_at`。同時升級上限計算 `pending` ~ `installing` 且 30 分鐘內有更新的台數(`ix_device_upgrade_state`)。
 - **部署順序:先套用 0007,再部署新版 endpoint-server**;`RELEASES_DIR` 未設定時新版不讀寫這些表(版本 API 不註冊、Watchdog 的 `target` 一律 null)。
 
-### `ita.software_package` — 軟體目錄(0008,P7;`docs/P7-SOFTWARE-DESIGN.md` §1)
+### `ita.software_package` — 軟體目錄(0008,P7;`docs/archive/P7-SOFTWARE-DESIGN.md` §1)
 
 - `package_id`(對外)、`name` / `version`(`UNIQUE (name, version)`;同一軟體的不同版本是不同的列)、`file_name`(軟體庫 `SOFTWARE_DIR` 下的相對路徑 `{軟體}/{版本}/{檔名}`,以 `/` 分隔;同一檔案只能被一筆**未撤回**的套件登錄:0010 起為篩選唯一索引 `ux_software_package_file_active (file_name) WHERE status IN ('draft', 'tested', 'published')`,撤回後同一檔案可重新登錄(0008 原為 `uq_software_package_file UNIQUE`,涵蓋已撤回;**部署順序:先套用 0010,再部署新版 endpoint-server**))、`sha256` / `size_bytes`(**登錄時由主機讀檔計算**,下載前再比對)。
 - `installer_type`(`msi` / `inno` / `nsis` / `burn` / `exe`)、`install_args` / `uninstall_args`(額外靜默參數,字元白名單、不可指到其他檔案、不可含機密字樣;主機登錄、修改、建立指令時都驗)、`detect_type` / `detect_value`(`msi_product_code` 的 `{GUID}`,或 `display_name` 的 DisplayName `LIKE` 樣式,`%` 為萬用字元)、`reboot_policy`(`never` / `required`)。
@@ -106,7 +106,7 @@ Agent 回報(0002,`POST /agent/v1/events`;`event.schema.json`):`offline_period`�
 - 指令與套件的關聯:`ita.command.params` 的目錄快照含 `"package_id":"<uuid>"`(SQL 2012 無 JSON 函式,以 `LIKE` 比對;快照由主機產生,格式固定)。下載授權查這台 `software.install` 且 `state IN ('sent','acked','running')` 的 `params`。
 - **部署順序:先套用 0008,再部署新版 endpoint-server**:新版的指令查詢都會讀 `command_batch.state`(未套用時所有指令 API 失敗);`SOFTWARE_DIR` 未設定時軟體 API 與套件下載不註冊。
 
-### `ita.software_upload` — 軟體套件上傳與送簽(0011,S1-3;`docs/S1-SIGNING-DESIGN.md` §4)
+### `ita.software_upload` — 軟體套件上傳與送簽(0011,S1-3;`docs/archive/S1-SIGNING-DESIGN.md` §4)
 
 - `upload_id`(對外)、`file_name`(`{軟體}/{版本}/{檔名}`,規則同軟體庫:`incoming\` 的原始檔與簽章後軟體庫的目標位置是同一路徑)、`sha256` / `size_bytes`(上傳或登錄時由主機讀檔計算;核可時再算一次)、`source`(`upload` = API 串流上傳、`incoming` = 網路芳鄰放進 `incoming\` 後登錄)。
 - `state`:`uploaded` →(第二人核可,寫送簽工作單)`queued` →(工作站結果、主機以軟體庫實際檔案重算相符)`signed`;`uploaded` / `queued` 可駁回;工作站拒絕、核可時檔案被換掉(`INCOMING_CHANGED`)、結果不符(`RESULT_MISMATCH`)為 `rejected`(`rejected_by_emp` 為 NULL)。一律條件更新。
@@ -127,7 +127,7 @@ Agent 回報(0002,`POST /agent/v1/events`;`event.schema.json`):`offline_period`�
 3. 否則在**一個交易**寫 `device_inventory`(upsert)、`device_nic`、`device_software`(替換)、`device`(名稱、版本、時間);P5 起同一交易先以 `UPDLOCK` 讀出舊 `payload` 比對,軟硬體變更事件一併寫入 `device_event` → 成功後寫 Mongo 快照 → 更新 Redis hash(`stored`)→ 硬體變更交給告警(失敗只記 warn)。
 4. SQL 失敗回 503 `ITA_STORAGE_UNAVAILABLE`,不寫 Mongo / Redis;Mongo / Redis 失敗只記 warn。
 
-### 所屬公司(0005,E6;`docs/E6-COMPANY-SCOPE-DESIGN.md`)
+### 所屬公司(0005,E6;`docs/archive/E6-COMPANY-SCOPE-DESIGN.md`)
 
 - **自動判定**(`ENDPOINT_COMPANY_DOMAINS` 網域 → 公司,最長尾碼優先):新裝置登錄時看憑證 CN(FQDN 才比對)→ `cert`;收到資產時若來源為未判定或 `domain`,依 `part_of_domain` 為真的回報網域重算(判不出改回 NULL)。服務啟動時對 `company_source IS NULL` 的裝置回填一次(`DeviceService.backfillCompany`)。
 - `SqlDeviceStore.setCompany`:`auto` 只在 `company_source IS NULL OR = 'domain'` 時更新(不覆寫並行寫入的 `manual`),`manual` 一律更新;已合併的裝置不更新。

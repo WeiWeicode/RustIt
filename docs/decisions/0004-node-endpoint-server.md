@@ -2,7 +2,7 @@
 
 - 日期:2026-10-06
 - 狀態:**建議中**(需求方口頭決定;Gateway 文件尚未同步,見「需同步的文件」)
-- 相關:[整合計畫](../INTEGRATION-PLAN.md)、[PROJECT-MAP](../PROJECT-MAP.md)、`../../giga-api-gateway-bff/docs/ENDPOINT-AGENT-GUIDE.md` §2、§5、§8
+- 相關:[整合計畫](../archive/INTEGRATION-PLAN.md)、[PROJECT-MAP](../PROJECT-MAP.md)、`../../giga-api-gateway-bff/docs/ENDPOINT-AGENT-GUIDE.md` §2、§5、§8
 
 ## 結論
 
@@ -31,4 +31,4 @@
 - `../giga-api-gateway-bff/AGENT.md` §10.2 `RustIt` 列、§10.7.2 加一列「RustIt/ItAgentBack」沿用 TypeScript / Node.js 後端。
 - `../GigaNexusAIPlan/architecture/workspace.json` 的 `endpoint-server`:說明改為 Node.js、`status` 隨實作更新;新增 `architecture/projects/` 內部架構時一併處理。
 - 本 repo:`PROJECT-MAP.md`、`README.md`、PRD §3 的「後端 API:Rust + Axum」;外層根目錄 `PROJECT-MAP.md`、`AGENT.md` §3(目錄拆分見整合計畫 §2)。
-- 資料庫(SQL Server `giganexus_It_Agent*`、MongoDB、Redis)與目錄拆分的決定記在 [整合計畫](../INTEGRATION-PLAN.md) §2–§3,不另開 ADR。
+- 資料庫(SQL Server `giganexus_It_Agent*`、MongoDB、Redis)與目錄拆分的決定記在 [整合計畫](../archive/INTEGRATION-PLAN.md) §2–§3,不另開 ADR。

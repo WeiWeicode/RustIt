@@ -1,6 +1,6 @@
 # RustIt
 
-公司內部 IT 資產管理平台（對標 IP-guard、SmartIT）。需求見 [docs/PRD.md](docs/PRD.md)，架構與跨專案對應見 [docs/PROJECT-MAP.md](docs/PROJECT-MAP.md)。基本階段(Agent → Node.js Endpoint Server → GigaItApp 電腦清單)已在測試區運作([docs/INTEGRATION-PLAN.md](docs/INTEGRATION-PLAN.md));第二階段(常駐服務、監測、指令、升級、軟體派送)見 [docs/PLATFORM-PLAN.md](docs/PLATFORM-PLAN.md),目前進度見 [docs/HANDOFF.md](docs/HANDOFF.md);AI 協作準則見 [AGENT.md](AGENT.md)。
+公司內部 IT 資產管理平台（對標 IP-guard、SmartIT）。需求見 [docs/PRD.md](docs/PRD.md)，架構與跨專案對應見 [docs/PROJECT-MAP.md](docs/PROJECT-MAP.md)。基本階段(Agent → Node.js Endpoint Server → GigaItApp 電腦清單)已在測試區運作([docs/INTEGRATION-PLAN.md](docs/archive/INTEGRATION-PLAN.md));第二階段(常駐服務、監測、指令、升級、軟體派送)見 [docs/PLATFORM-PLAN.md](docs/PLATFORM-PLAN.md),目前進度見 [docs/HANDOFF.md](docs/HANDOFF.md);AI 協作準則見 [AGENT.md](AGENT.md)。
 
 ## 專案結構
 
@@ -80,7 +80,7 @@ cargo run -p rustit-collector --example dump
 
 ## 介面技術比較(紀錄)
 
-2026-09-28 以原生 egui 版(`crates/native`)與 WebView2 版(Demo)並排量測,結論是使用者端程式採 Tauri + WebView2、平時只有托盤、開視窗才建立 WebView2(PLATFORM-PLAN §4.8)。`crates/native` 與量測腳本 `scripts/bench.ps1` 已於 PLATFORM-PLAN P1 移除(最後版本見 commit `3ba3827`);完整數據、截圖與取捨保留在 [RustAgent/docs/ui-performance-comparison.md](RustAgent/docs/ui-performance-comparison.md)。
+2026-09-28 以原生 egui 版(`crates/native`)與 WebView2 版(Demo)並排量測,結論是使用者端程式採 Tauri + WebView2、平時只有托盤、開視窗才建立 WebView2(PLATFORM-PLAN §4.8)。`crates/native` 與量測腳本 `scripts/bench.ps1` 已於 PLATFORM-PLAN P1 移除(最後版本見 commit `3ba3827`);完整數據、截圖與取捨保留在 [RustAgent/docs/ui-performance-comparison.md](docs/archive/ui-performance-comparison.md)。
 
 | 項目 | 原生 egui | WebView2 完整特效 | WebView2 精簡 |
 | --- | ---: | ---: | ---: |

@@ -17,7 +17,7 @@
 | **P6-3 Agent 升級 Watchdog、`agent.upgrade` 立即觸發** | Watchdog 下載驗證後經管道 `replace_watchdog` 交給 Agent 替換(互相升級、不覆寫自己);`agent.upgrade` 讓 Watchdog 立即上報 | 同上 | VM 驗收 |
 | **P6-4 Windows Runner + 人工簽章流程** | 主機 2 Windows 本機 GitLab Runner(shell、`pwsh`、tag `windows`、`concurrent = 1`;2026-10-21 上線,見 WINDOWS-RUNNER-SETUP.md);CI 手動 / tag job 產出未簽章 exe、MSI 與 SHA-256;簽章腳本、上架腳本 | — | Runner 註冊 Token 由需求方執行;`.gitlab-ci.yml` |
 | **P6-5 GigaItApp「Agent 版本」頁** | 版本清單 / 登錄 / 發佈 / 撤回、發佈環目標版本與進度、裝置詳情「所屬環」與升級狀態;`gateway-rbac.yaml` | — | **GigaItApp、`gateway-rbac.yaml`:動手前另外確認**(OpenAPI 註冊、IT 發佈後才綁 `includes`) |
-| P6-6 收尾 | 指南回寫(§7.3、§7.4、§8.3、E4)、`command-kinds.md`、根目錄 `workspace.json` / `PROJECT-MAP.md`、甘特圖 W6-19、測試報告、RUNBOOK 版本回滾一節(B10 先寫這段) | — | Gateway / 根目錄 repo 修改前確認 |
+| P6-6 收尾 | 指南回寫(§7.3、§7.4、§8.3、E4)、`command-kinds.md`、根目錄 `workspace.json` / `../PROJECT-MAP.md`、甘特圖 W6-19、測試報告、RUNBOOK 版本回滾一節(B10 先寫這段) | — | Gateway / 根目錄 repo 修改前確認 |
 
 P6-1 先做(後端可單獨用 API 與 curl 驗證);P6-2 依賴 P6-1 的 API;P6-3 依賴 P6-2 的下載與驗證程式;P6-4 與 P6-1~3 互不依賴,**Runner 建好前用開發機建置 + 人工簽章**(PLATFORM-PLAN §4.9 選項 A,只限測試期);P6-5 在 P6-1 API 上線後可開始。
 

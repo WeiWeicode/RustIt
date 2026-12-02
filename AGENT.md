@@ -1,6 +1,6 @@
 # GigaNexus RustIt 端點管理 — AI 協作準則(AGENT.md)
 
-> **目錄**:`RustIt/` 之下分為 `RustAgent/`(Rust,Cargo workspace;`cargo` 指令在此目錄執行)與 `ItAgentBack/`(Node.js),共用文件在 `docs/`(計畫 `docs/INTEGRATION-PLAN.md` §2;2026-10-06 M0 完成搬移)。
+> **目錄**:`RustIt/` 之下分為 `RustAgent/`(Rust,Cargo workspace;`cargo` 指令在此目錄執行)與 `ItAgentBack/`(Node.js),共用文件在 `docs/`(計畫 `docs/archive/INTEGRATION-PLAN.md` §2;2026-10-06 M0 完成搬移)。
 
 > 本文件是 AI 程式助手(Claude、Gemini 等)在本專案中的行為準則,所有 AI 協作開發必須遵守。
 > 結構對齊 `../GigaItApp/AGENT.md`,通用準則來源為 `../giga-api-gateway-bff/AGENT.md`。
@@ -53,6 +53,7 @@ Claude 與 Gemini **都可以**做所有工作:規劃與技術文件、需求企
 - 圖裡找不到(新增的檔案還沒重建、文件變更還沒 `--update`),或要看目錄職責與「要改 X → 看哪裡」時,再看 `docs/PROJECT-MAP.md`。
 - 沒有 `graphify-out/` 時直接看專案地圖;是否建圖由使用者決定(程式碼用語法解析不花 token,文件由 AI 閱讀會花 token)。`graphify-out/` 是本機產出,不進版控(列在 `.gitignore`)。
 - CodeGraph 已於 2026-12-02 停用;`.codegraph/` 是舊索引,可直接刪除。
+- **文件封存**:當下需求寫的一次性文件(測試 / 驗收報告、審查紀錄、給 Gemini 的提示詞與畫面交接),在該項工作驗收完成後;以及已完成、已取消或已被取代的計畫 / 設計文件,用 `git mv` 搬到 `docs/archive/`(保留原子目錄,例如 `docs/archive/test-reports/`),並把其他文件指向它的連結改成新路徑。`.graphifyignore` 已排除 `**/docs/archive/`,graphify 不讀封存文件。規格與現況文件(PRD、ARCHITECTURE、API、DATABASE、DEPLOYMENT、PROJECT-MAP、各 GUIDE、RUNBOOK、HANDOFF、Gherkin、ADR、DevelopmentProcess 修改紀錄)不封存,直接更新內容。
 
 ---
 
@@ -126,7 +127,7 @@ Claude 把搜尋、審查、資安檢查、除錯、測試、重構交給子代�
 | 管理 API | IT 前端 → `/api/endpoint/*` → BFF(權限 `endpoint.*`)→ `endpoint-api`(51240)。**權限以 BFF 為準**(Gateway PRD Q27、ENDPOINT-AGENT-GUIDE §8);`itapp-api` 不轉送端點 API |
 | 服務代碼與 port | `endpoint-api` 51240、`endpoint-agent` 51241(Gateway BACKEND-GUIDE §3.3 已登記);**不可自行換 port**。`x-gateway.project` = `RustIt` |
 | 工作區 | 與 `../giga-api-gateway-bff/`(上位規範、`@giganexus/backend-sdk`、開發用 PKI)、`../GigaItApp/`(電腦清單頁)同層;規則見 Gateway `AGENT.md` §10 |
-| 進行中 | **端點平台框架計畫 `docs/PLATFORM-PLAN.md`**(P0–P8):常駐服務、本機持久化與離線紀錄、監測、指令、升級、軟體派送、使用者端程式(與監控服務分開)。開工前先讀,並對照其階段與完成標準。基本階段 `docs/INTEGRATION-PLAN.md`(M0–M4)已完成 |
+| 進行中 | **端點平台框架計畫 `docs/PLATFORM-PLAN.md`**(P0–P8):常駐服務、本機持久化與離線紀錄、監測、指令、升級、軟體派送、使用者端程式(與監控服務分開)。開工前先讀,並對照其階段與完成標準。基本階段 `docs/archive/INTEGRATION-PLAN.md`(M0–M4)已完成 |
 | 儲存 | SQL Server `giganexus_It_Agent*`(永久、**唯一真相**)、MongoDB(快照歷史)、Redis(在線狀態、快取);Agent 端本機加密暫存(離線不遺失,連線後與後端比對)。分工見整合計畫 §3–§4 |
 | 目錄 | `RustAgent/`、`ItAgentBack/`、`docs/`(共用文件);**各目錄與檔案職責見專案地圖 `docs/PROJECT-MAP.md`** |
 
@@ -269,7 +270,7 @@ Agent 與 Server 之間只透過 **資料契約**(`docs/contracts/`,JSON Schema 
 | 文件 | 路徑 | 說明 |
 | --- | --- | --- |
 | **平台框架計畫** | `docs/PLATFORM-PLAN.md` | 第二階段:常駐服務、本機持久化、監測、指令、升級、派送、使用者端程式;階段 P0–P8、決定事項、與指南的差異 |
-| 整合計畫(已完成) | `docs/INTEGRATION-PLAN.md` | 基本階段 M0–M4:Agent → Node.js Server → GigaItApp;儲存分工(§3)、離線比對(§4,PLATFORM-PLAN P2 沿用並擴充) |
+| 整合計畫(已完成) | `docs/archive/INTEGRATION-PLAN.md` | 基本階段 M0–M4:Agent → Node.js Server → GigaItApp;儲存分工(§3)、離線比對(§4,PLATFORM-PLAN P2 沿用並擴充) |
 | **交接文件** | `docs/HANDOFF.md` | 目前做到哪、下一步、已決定事項、需使用者親自執行的事、開工前必讀清單 |
 | **專案地圖** | `docs/PROJECT-MAP.md` | 目錄與檔案職責、分層、跨專案對應;**開發新功能後必須更新**(§8.1) |
 | 產品需求 | `docs/PRD.md` | 功能需求、非功能需求、里程碑 |

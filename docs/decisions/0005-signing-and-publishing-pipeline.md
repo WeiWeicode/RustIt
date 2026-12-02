@@ -2,7 +2,7 @@
 
 - 日期：2026-10-28
 - 狀態：建議中（待需求方確認「待決事項」；依賴 [0003](0003-code-signing-pki.md) 的 AD CS 確認）
-- 相關：[0002](0002-software-deployment.md)（軟體派送）、[0003](0003-code-signing-pki.md)（程式碼簽章與 PKI）、[RUNBOOK](../RUNBOOK.md) §1（Agent 發版）、§4（廠商換憑證）、[P6-UPGRADE-DESIGN](../P6-UPGRADE-DESIGN.md)、[P7-SOFTWARE-DESIGN](../P7-SOFTWARE-DESIGN.md) §3.3、§5.2、§8.2-13、§8.2-14
+- 相關：[0002](0002-software-deployment.md)（軟體派送）、[0003](0003-code-signing-pki.md)（程式碼簽章與 PKI）、[RUNBOOK](../RUNBOOK.md) §1（Agent 發版）、§4（廠商換憑證）、[P6-UPGRADE-DESIGN](../archive/P6-UPGRADE-DESIGN.md)、[P7-SOFTWARE-DESIGN](../archive/P7-SOFTWARE-DESIGN.md) §3.3、§5.2、§8.2-13、§8.2-14
 
 ## 背景：目前的流程（測試區）
 
