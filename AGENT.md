@@ -13,33 +13,45 @@
 
 同 `../giga-api-gateway-bff/AGENT.md` §10.8(有出入時以該節為準)。
 
-寫程式、寫測試、寫文件由 **Claude** 負責;**Gemini** 只負責執行測試、撰寫測試報告,以及非邏輯性的修改。Gemini 開始動手前,先確認工作在下表 Gemini 欄是 ✅。
+Claude 與 Gemini **都可以**做所有工作:規劃與技術文件、需求企劃、後端、前端(邏輯與畫面)、測試、CI/CD、容器與部署設定、資料庫 schema / migration。不以工作類型限制哪一方能做;需求方 2026-11-19 決定,改由互相審查達到監督。
 
-| 工作 | Claude | Gemini |
-| --- | --- | --- |
-| 寫程式(新功能、業務邏輯、API、資料存取、通訊協定、修 bug、重構) | ✅ | ❌ |
-| 寫測試(單元 / 整合 / 契約測試碼、測試用 fixture 的邏輯) | ✅ | ❌ |
-| 寫文件(`AGENT.md`、`README.md`、`docs/`、`PROJECT-MAP.md`、架構 JSON、修正紀錄) | ✅ | ❌(測試報告除外) |
-| 執行測試(既有的 `cargo test`、`ItAgentBack/` 的 `npm test` 等)並撰寫測試報告 | ✅ | ✅ |
-| 非邏輯性修改:示範介面(`RustAgent/crates/demo/ui`)的假資料、版面與樣式、畫面文案錯字 | ✅ | ✅ |
-| CI/CD 與容器、部署設定 | ✅ | ❌ **禁止** |
+**互相審查由需求方決定**:不是固定流程;需求方會指定由另一個 AI 審查(例如 Claude 寫完手冊,交給 Gemini 看有沒有要改進;Gemini 寫完程式,請 Claude 審查)。被指定審查時:
 
-**Gemini 禁止修改**(即使只改一行):
+- 意見寫在 MR 評論或 `docs/reviews/YYYY-MM-DD-<主題>.md`。
+- 只提出問題與建議,不直接改對方的分支(除非需求方指示)。
+- 雙方意見不同時,列出各自理由,交需求方決定。
+
+**敏感變更:合併前必須有另一個 AI 的審查紀錄**,MR 描述寫明審查者與紀錄位置:
 
 - CI/CD:`.gitlab-ci.yml`、`ci-templates/`、Runner 設定。
-- 容器與部署:`Dockerfile*`、`docker-compose*`、`.dockerignore`、`deploy/`、部署腳本、`.env*`、`agent.toml` 範本、安裝(MSI)設定。
-- 相依與建置設定:`Cargo.toml`、`Cargo.lock`、`build.rs`、`tauri.conf.json`、`ItAgentBack/package.json`(含 scripts)、lock 檔、`tsconfig*.json`。
-- 憑證與簽章:任何 PKI、憑證、金鑰相關檔案與腳本(ADR 0003)。
-- 資料庫:schema、`ItAgentBack/db/migrations/`、seed、連線帳密。
-- 測試程式碼:測試失敗時**不得**為了讓測試通過而修改測試或程式、跳過測試、調整門檻;把失敗寫進報告,交給 Claude 處理。
+- 容器與部署:`Dockerfile*`、`docker-compose*`、`deploy/`、`nginx/`、部署腳本、`.env*` 範本。
+- 資料庫:schema、migration、seed。
+- 權限設定:`gateway-rbac.yaml` 等。
+- 憑證與簽章:PKI、憑證、金鑰相關檔案與腳本(ADR 0003)、安裝(MSI)設定、`agent.toml` 範本。
 
-**測試報告**(Gemini 執行測試後必寫):
+**兩個 AI 都適用**:
+
+- 權限代碼、路由、錯誤代碼以 Gateway `docs/` 為準,不自創。
+- 機密(密碼、金鑰、Token)不寫進程式碼、文件、MR 或對話,依本檔既有機密規則處理。
+- 不推 `develop` / `main`、不 force push,只推工作分支,由 Maintainer 經 MR 合併。
+- 測試失敗時,不得為了讓測試通過而刪除或放寬測試、跳過測試、調整門檻;修正程式本身的錯誤可以。無法修正時把失敗寫進報告,說明原因與建議。
+
+**測試報告**(執行測試的一方都要寫):
 
 - 位置:`docs/test-reports/YYYY-MM-DD-<主題>.md`。
-- 內容:1. 環境(分支 / commit、部署區、執行的指令)2. 結果(通過 / 失敗 / 略過數量)3. 失敗項目(測試名稱、錯誤訊息摘錄)4. **可能問題**:推測原因、相關檔案與行號、重現步驟、影響範圍 5. 建議交給 Claude 處理的項目。
+- 內容:1. 環境(分支 / commit、部署區、執行的指令)2. 結果(通過 / 失敗 / 略過數量)3. 失敗項目(測試名稱、錯誤訊息摘錄)4. **可能問題**:推測原因、相關檔案與行號、重現步驟、影響範圍 5. 建議的處理項目。
 - 測試全部通過也要寫,並列出觀察到的潛在風險(警告訊息、偶發失敗、執行過慢等)。
 
-**判斷不了是否屬於「非邏輯性」時,一律視為邏輯修改**:不動程式,寫進報告交給 Claude 處理。
+
+---
+
+## 找程式碼:CodeGraph 優先 — 必讀
+
+同 `../giga-api-gateway-bff/AGENT.md` §10.7(有出入時以該節為準)。
+
+- repo 根目錄有 `.codegraph/`(CodeGraph 索引)時,找檔案、符號、呼叫關係與修改的影響範圍**先用 CodeGraph**:Claude Code 用 MCP 工具 `codegraph_explore`;其他 AI 或人在 repo 根目錄執行 `codegraph explore "<符號名稱或問題>"`。
+- CodeGraph 找不到(剛新增尚未索引的檔案、設定檔與文件不在索引內),或要看目錄職責與「要改 X → 看哪裡」時,再看 `docs/PROJECT-MAP.md`。
+- 沒有 `.codegraph/` 時直接看專案地圖;是否建立索引由使用者決定。`.codegraph/` 是本機索引,不進版控(列在 `.gitignore`)。
 
 ---
 
@@ -97,6 +109,7 @@ Claude 把搜尋、審查、資安檢查、除錯、測試、重構交給子代�
 
 - 開發在工作分支(`feature/*`、`fix/*`、`docs/*`、`refactor/*`),從最新的 `origin/develop` 開。目前在 `develop` / `main` 而任務要改檔時,**先詢問使用者要開哪個分支**,不要直接提交。
 - 只推送工作分支;`develop`、`main` **只透過 GitLab Merge Request 由 Maintainer 合併**。AI 不得推送 `develop` / `main`(使用者在本次對話明確指示且為 Maintainer 除外),不得 force push 或改寫已推送的提交;推送被拒時不找繞過方式。
+- **多人協作**:開發新功能前先 `git fetch`,從最新的基準分支開分支;合併遇到衝突時 **AI 先停下**,不自行解衝突,列出衝突檔案與影響的功能 / 邏輯,由開發者告知專案擁有者討論後再處理;開 MR 用 `.gitlab/merge_request_templates/Default.md` 範本(工作區 `../AGENT.md` §9)。以 GitLab 為準,GitHub 只是專案擁有者個人備份。
 - **本 repo 部署**:合併到 `develop` → CI 自動部署測試區(主機 2 的 `endpoint-server`、`ita-mongo`、`ita-redis`);合併到 `main` → 主機 2 建置映像檔推送 Registry(`build-prod`),再手動執行 `deploy-prod`(主機 3 拉取並更新 `endpoint-server`;第一次部署步驟見 `docs/RUNBOOK.md` §1.2)。測試區共用,合併前提醒使用者在群組告知。
 - 提交前確認 diff 只含本次任務的檔案,不提交 `.env*` 與任何機密;提交訊息用 `<type>(<scope>): <中文說明>`。
 
